@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Room — PDF Q&amp;A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="room">
+
+  <header class="room__header">
+    <div class="brand">
+      <span class="brand__mark">§</span>
+      <div class="brand__text">
+        <h1>Reading Room</h1>
+        <p>Ask a document what it knows.</p>
+      </div>
+    </div>
+
+    <div class="doc-status" id="docStatus" data-state="empty">
+      <span class="doc-status__dot"></span>
+      <span class="doc-status__label" id="docStatusLabel">No document open</span>
+      <label class="doc-status__upload" for="fileInput">
+        <span id="uploadLabel">Open a PDF</span>
+      </label>
+      <input type="file" id="fileInput" accept="application/pdf" hidden>
+    </div>
+  </header>
+
+  <main class="room__body">
+
+    <section class="transcript" id="transcript" aria-live="polite">
+      <div class="transcript__empty" id="transcriptEmpty">
+        <p class="transcript__empty-mark">¶</p>
+        <p>Open a PDF above, then ask it something. Answers stay grounded in the pages you gave it — nothing more.</p>
+      </div>
+    </section>
+
+    <aside class="margin" id="margin" aria-label="Source excerpts">
+      <h2 class="margin__title">Margin notes</h2>
+      <p class="margin__hint">Passages the answer is drawn from will pin here.</p>
+      <div class="margin__notes" id="marginNotes"></div>
+    </aside>
+
+  </main>
+
+  <form class="composer" id="composer">
+    <textarea
+      id="questionInput"
+      class="composer__input"
+      placeholder="Ask a question about the document..."
+      rows="1"
+      disabled
+    ></textarea>
+    <button type="submit" class="composer__send" id="sendBtn" disabled>
+      <span>Ask</span>
+    </button>
+  </form>
+
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

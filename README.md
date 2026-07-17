@@ -14,8 +14,13 @@ rag_system/
 │   ├── pdf_loader.py       # PDF text extraction + chunking
 │   ├── vector_store.py     # embedding, FAISS indexing, similarity search
 │   └── rag_pipeline.py     # retrieval -> prompt construction -> Gemini call
+├── static/
+│   ├── index.html          # frontend page
+│   ├── css/style.css       # "Reading Room" styling
+│   └── js/app.js           # upload, chat, margin-note rendering
 ├── ingest.py                # CLI: build the index from a PDF
 ├── query.py                  # CLI: ask questions against the index
+├── server.py                  # FastAPI app (upload/query endpoints + serves the UI)
 ├── requirements.txt
 ├── .env.example
 └── README.md
@@ -33,6 +38,14 @@ cp .env.example .env
 # then edit .env and set GEMINI_API_KEY=...
 # get a free key at https://aistudio.google.com/app/apikey
 ```
+
+**Important:** the file must be named exactly `.env` (not `.env.example` and not
+`.env.txt` — Windows sometimes hides the real extension in Explorer). It must
+sit directly inside `rag_system/`, and the line inside should look like:
+```
+GEMINI_API_KEY=AIzaSy...your-actual-key
+```
+no quotes, no spaces around the `=`.
 
 ## Usage
 
@@ -57,6 +70,21 @@ or run interactively:
 ```bash
 python query.py
 ```
+
+### 3. Or use the web UI instead of the CLI
+
+```bash
+uvicorn server:app --reload
+```
+
+Then open **http://127.0.0.1:8000** in a browser. The page ("Reading Room")
+lets you:
+- open/upload a PDF directly (no need to run `ingest.py` separately) — it's indexed on the spot
+- ask questions in a chat pane
+- see the exact source passages an answer is drawn from, pinned as bookmark-style notes in the right margin — click one to expand it
+
+`ingest.py` and this UI share the same `storage/` index, so you can ingest
+via CLI and query via browser, or do it all through the UI.
 
 ## How it works
 

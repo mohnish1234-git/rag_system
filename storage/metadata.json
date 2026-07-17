@@ -1,6 +1,6 @@
 {
-  "source_pdf": "C:\\Users\\Mohnish\\Downloads\\21105_1951_EST.pdf",
-  "num_chunks": 80,
+  "source_pdf": "C:\\Users\\Mohnish\\Documents\\rag_system\\storage\\PROJECT REVIEW STATUS REPORT - PdftoHTML (4).pdf",
+  "num_chunks": 15,
   "embedding_model": "all-MiniLM-L6-v2",
   "embedding_dim": 384
 }

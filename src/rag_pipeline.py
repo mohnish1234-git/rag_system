@@ -5,8 +5,11 @@ build a grounded prompt, and call Gemini (via Google AI Studio) for the final an
 
 from google import genai
 from google.genai import types
+from google.genai import errors as genai_errors
 
-from config import GEMINI_API_KEY, GENERATION_MODEL, MAX_TOKENS, TOP_K
+import time
+
+from config import GEMINI_API_KEY, GENERATION_MODEL, FALLBACK_MODEL, MAX_TOKENS, TOP_K
 from vector_store import search
 
 SYSTEM_PROMPT = """You are a helpful assistant that answers questions strictly based on \
@@ -30,6 +33,51 @@ def get_client() -> genai.Client:
             )
         _client = genai.Client(api_key=GEMINI_API_KEY)
     return _client
+
+
+def _call_model(client: genai.Client, model: str, user_message: str):
+    return client.models.generate_content(
+        model=model,
+        contents=user_message,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            max_output_tokens=MAX_TOKENS,
+            temperature=0.2,  # low temperature: favor grounded, consistent answers
+        ),
+    )
+
+
+def _generate_with_retry(client: genai.Client, user_message: str):
+    """
+    Tries the primary model up to 3 times with exponential backoff on 503
+    (server overloaded). If it's still failing, falls back once to a lighter
+    model that's usually less contested. Only raises once every option is exhausted.
+    """
+    delays = [2, 5, 10]  # seconds between retries
+
+    last_error = None
+    for attempt, delay in enumerate([0] + delays):
+        if delay:
+            time.sleep(delay)
+        try:
+            return _call_model(client, GENERATION_MODEL, user_message)
+        except genai_errors.ServerError as e:
+            last_error = e
+            continue
+        except genai_errors.ClientError as e:
+            raise RuntimeError(f"Gemini API rejected the request: {e}") from e
+
+    # Primary model exhausted its retries — try the fallback once.
+    try:
+        return _call_model(client, FALLBACK_MODEL, user_message)
+    except genai_errors.ServerError as e:
+        raise RuntimeError(
+            f"Both {GENERATION_MODEL} and the {FALLBACK_MODEL} fallback are "
+            "currently overloaded (503) on Google's side. This usually clears "
+            "within a few minutes — please try again shortly."
+        ) from e
+    except genai_errors.ClientError as e:
+        raise RuntimeError(f"Gemini API rejected the request: {e}") from e
 
 
 def build_context(chunks: list[dict]) -> str:
@@ -63,15 +111,7 @@ Question: {query}
 Answer using only the context above."""
 
     client = get_client()
-    response = client.models.generate_content(
-        model=GENERATION_MODEL,
-        contents=user_message,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            max_output_tokens=MAX_TOKENS,
-            temperature=0.2,  # low temperature: favor grounded, consistent answers
-        ),
-    )
+    response = _generate_with_retry(client, user_message)
 
     return {
         "answer": response.text,
